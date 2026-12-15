@@ -1,4 +1,11 @@
-import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { nanoid } from 'nanoid/non-secure';
 import { usePortal } from '../../hooks/usePortal';
 import type { PortalProps } from './types';
@@ -23,6 +30,7 @@ const PortalComponent = ({
   const handleOnMountRef = useRef<Function>();
   const handleOnUnmountRef = useRef<Function>();
   const handleOnUpdateRef = useRef<Function>();
+  const isFirstCommitRef = useRef(true);
   //#endregion
 
   //#region callbacks
@@ -33,7 +41,7 @@ const PortalComponent = ({
       addUpdatePortal(name, children);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [_providedHandleOnMount, addUpdatePortal]);
+  }, [_providedHandleOnMount, addUpdatePortal, children]);
   handleOnMountRef.current = handleOnMount;
 
   const handleOnUnmount = useCallback(() => {
@@ -69,7 +77,15 @@ const PortalComponent = ({
       handleOnUpdateRef.current = undefined;
     };
   }, []);
-  useEffect(() => {
+  // The first children go over with the mount, above. Later ones go over in the
+  // same commit: from a passive effect, every synchronous commit of the owner left
+  // React an update for later, and more than 50 in a row (a reply streaming into a
+  // sheet on a slow phone) throw "Maximum update depth exceeded".
+  useLayoutEffect(() => {
+    if (isFirstCommitRef.current) {
+      isFirstCommitRef.current = false;
+      return;
+    }
     handleOnUpdateRef.current?.();
   }, [children]);
   //#endregion
