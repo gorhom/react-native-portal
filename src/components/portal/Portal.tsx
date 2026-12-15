@@ -41,7 +41,7 @@ const PortalComponent = ({
       addUpdatePortal(name, children);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [_providedHandleOnMount, addUpdatePortal]);
+  }, [_providedHandleOnMount, addUpdatePortal, children]);
   handleOnMountRef.current = handleOnMount;
 
   const handleOnUnmount = useCallback(() => {
